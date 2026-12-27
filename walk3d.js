@@ -4,7 +4,7 @@
    Infinite geometry + experience controls
    ========================================================= */
 
-const DEVELOPMENT_MODE = true;
+const DEVELOPMENT_MODE = false;
 
 const SECTION_LENGTH = 100;
 const SECTION_COUNT = 15;

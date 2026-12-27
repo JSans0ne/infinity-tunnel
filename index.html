@@ -8,7 +8,6 @@
   <title>Infinity Tunnel</title>
 
   <script src="https://unpkg.com/three@0.152.2/build/three.min.js"></script>
-
   <link rel="stylesheet" href="walk3d.css">
 </head>
 
@@ -17,16 +16,279 @@
   <div id="walk3d-container"></div>
 
   <div id="title-screen">
-    <h1>INFINITY TUNNEL</h1>
 
-    <button id="start-button">Begin</button>
+    <!-- PERSPECTIVE LANDSCAPE -->
+
+    <svg class="landscape"
+         viewBox="0 0 1600 360"
+         preserveAspectRatio="none"
+         aria-hidden="true">
+
+      <g class="grid-horizontal">
+        <path d="
+          M0 0 H1600
+          M0 6 H1600
+          M0 14 H1600
+          M0 25 H1600
+          M0 42 H1600
+          M0 67 H1600
+          M0 105 H1600
+          M0 160 H1600
+          M0 235 H1600
+          M0 330 H1600
+        "/>
+      </g>
+
+      <g class="grid-perspective">
+        <path d="
+          M800 0 L-1600 360
+          M800 0 L-1200 360
+          M800 0 L-800 360
+          M800 0 L-400 360
+          M800 0 L0 360
+          M800 0 L200 360
+          M800 0 L400 360
+          M800 0 L600 360
+          M800 0 L800 360
+          M800 0 L1000 360
+          M800 0 L1200 360
+          M800 0 L1400 360
+          M800 0 L1600 360
+          M800 0 L2000 360
+          M800 0 L2400 360
+          M800 0 L2800 360
+          M800 0 L3200 360
+        "/>
+      </g>
+
+      <g class="grid-accents">
+        <path stroke="#ef3038"
+              d="M800 0 L400 360"/>
+        <path stroke="#974bcd"
+              d="M800 0 L1200 360"/>
+        <path stroke="#54c66a"
+              d="M0 105 H1600"/>
+        <path stroke="#ba4940"
+              d="M0 235 H1600"/>
+      </g>
+
+    </svg>
+
+    <!-- TITLE COMPOSITION -->
+
+    <div class="title-composition">
+
+      <!-- INFINITY VECTOR LETTERING -->
+
+      <svg class="infinity-title"
+           viewBox="-340 -65 680 130"
+           role="img"
+           aria-label="INFINITY">
+
+        <defs>
+
+          <g id="infinity-word"
+             transform="translate(-317.5 -50)"
+             fill="none"
+             stroke-linejoin="miter">
+
+            <!-- I -->
+            <path d="M0 0 H32 V100 H0 Z"/>
+
+            <!-- N -->
+            <path transform="translate(48 0)"
+              d="M0 0 H24 L64 51 V0 H88
+                 V100 H64 L24 49 V100 H0 Z"/>
+
+            <!-- F -->
+            <path transform="translate(152 0)"
+              d="M0 0 H75 V22 H24 V40
+                 H64 V62 H24 V100 H0 Z"/>
+
+            <!-- I -->
+            <path transform="translate(243 0)"
+              d="M0 0 H32 V100 H0 Z"/>
+
+            <!-- N -->
+            <path transform="translate(291 0)"
+              d="M0 0 H24 L64 51 V0 H88
+                 V100 H64 L24 49 V100 H0 Z"/>
+
+            <!-- I -->
+            <path transform="translate(395 0)"
+              d="M0 0 H32 V100 H0 Z"/>
+
+            <!-- T -->
+            <path transform="translate(443 0)"
+              d="M0 0 H88 V23 H56
+                 V100 H32 V23 H0 Z"/>
+
+            <!-- Y -->
+            <path transform="translate(547 0)"
+              d="M0 0 H24 L44 37 L64 0 H88
+                 L56 58 V100 H32 V58 Z"/>
+
+          </g>
+
+        </defs>
+
+        <!-- RECEDING LETTERS -->
+
+        <g class="title-depth">
+
+          <use href="#infinity-word"
+               transform="scale(0.16)"
+               stroke="#dc2626"/>
+
+          <use href="#infinity-word"
+               transform="scale(0.23)"
+               stroke="#f04b24"/>
+
+          <use href="#infinity-word"
+               transform="scale(0.32)"
+               stroke="#eab92f"/>
+
+          <use href="#infinity-word"
+               transform="scale(0.43)"
+               stroke="#54c66a"/>
+
+          <use href="#infinity-word"
+               transform="scale(0.56)"
+               stroke="#447bc9"/>
+
+          <use href="#infinity-word"
+               transform="scale(0.70)"
+               stroke="#974bcd"/>
+
+          <use href="#infinity-word"
+               transform="scale(0.85)"
+               stroke="#338da8"/>
+
+        </g>
+
+        <use class="infinity-front"
+             href="#infinity-word"
+             stroke="#57c9e8"/>
+
+      </svg>
+
+      <!-- SOLID TUNNEL LETTERING -->
+
+      <svg class="tunnel-title"
+           viewBox="0 0 378 80"
+           role="img"
+           aria-label="Tunnel"
+           fill="#ffffff">
+
+        <!-- T -->
+        <path d="M0 0 H70 V18 H45
+                 V80 H25 V18 H0 Z"/>
+
+        <!-- u -->
+        <path transform="translate(80 0)"
+              d="M0 22 H18 V61 H42 V22 H60
+                 V80 H10 L0 70 Z"/>
+
+        <!-- n -->
+        <path transform="translate(150 0)"
+              d="M0 22 H50 L60 32 V80 H42
+                 V40 H18 V80 H0 Z"/>
+
+        <!-- n -->
+        <path transform="translate(220 0)"
+              d="M0 22 H50 L60 32 V80 H42
+                 V40 H18 V80 H0 Z"/>
+
+        <!-- e -->
+        <path transform="translate(290 0)"
+              fill-rule="evenodd"
+              d="M0 32 L10 22 H50 L60 32
+                 V58 H18 V65 H60 V80 H10 L0 70 Z
+                 M18 39 V46 H42 V39 Z"/>
+
+        <!-- l -->
+        <path transform="translate(360 0)"
+              d="M0 0 H18 V80 H0 Z"/>
+
+      </svg>
+
+    </div>
+
+    <!-- IDENTITY DISC ENTER BUTTON -->
+
+    <button id="start-button"
+            type="button"
+            aria-label="Enter Infinity Tunnel">
+
+      <svg viewBox="0 0 240 240"
+           aria-hidden="true">
+
+        <!-- Black disc surface -->
+        <circle cx="120" cy="120" r="110"
+                fill="#000000"/>
+
+        <!-- Main concentric rings -->
+
+        <g class="disc-rings" fill="none">
+
+          <circle cx="120" cy="120"
+                  r="108" stroke-width="5"/>
+
+          <circle cx="120" cy="120"
+                  r="57" stroke-width="3"/>
+
+          <circle cx="120" cy="120"
+                  r="44" stroke-width="4"/>
+
+          <circle cx="120" cy="120"
+                  r="29" stroke-width="7"/>
+
+        </g>
+
+        <!-- Fine concentric grooves -->
+
+        <g class="disc-grooves"
+           fill="none"
+           stroke-width="1.1"
+           opacity=".65">
+
+          <circle cx="120" cy="120" r="99"/>
+          <circle cx="120" cy="120" r="93"/>
+          <circle cx="120" cy="120" r="87"/>
+          <circle cx="120" cy="120" r="81"/>
+          <circle cx="120" cy="120" r="75"/>
+          <circle cx="120" cy="120" r="69"/>
+
+        </g>
+
+        <!-- Center text -->
+
+        <text class="disc-label"
+              x="120"
+              y="120"
+              font-family="Arial, sans-serif"
+              font-size="11"
+              font-weight="600"
+              letter-spacing="1.6"
+              text-anchor="middle"
+              dominant-baseline="central">ENTER</text>
+
+      </svg>
+
+    </button>
 
     <p id="dev-hint">
-      Click anywhere or press Enter to begin.
+      Click anywhere to enter
     </p>
+
   </div>
 
-  <button id="exit-button" hidden>Exit</button>
+  <!-- SUBTLE EXIT CONTROL -->
+
+  <button id="exit-button"
+          type="button"
+          aria-label="Exit to title screen"
+          hidden>EXIT</button>
 
   <script src="walk3d.js"></script>
 
