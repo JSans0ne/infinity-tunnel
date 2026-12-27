@@ -358,3 +358,60 @@ canvas {
 [hidden] {
   display: none !important;
 }
+
+/* ENTER DISC — REFINED ACTIVATION */
+
+/* Remove extra outer focus ring */
+
+#start-button:focus-visible {
+  outline: none;
+}
+
+
+/* No glow when inactive */
+
+.disc-rings,
+.disc-grooves,
+.disc-label {
+  filter: none;
+}
+
+/* Restore glow when hovered */
+
+#start-button:hover .disc-rings {
+  filter:
+    drop-shadow(0 0 4px #38ff20)
+    drop-shadow(0 0 9px #10b82a);
+}
+
+#start-button:hover .disc-grooves {
+  filter: drop-shadow(0 0 4px #38ff20);
+}
+
+#start-button:hover .disc-label {
+  filter: drop-shadow(0 0 3px #38ff20);
+}
+
+/* Animate ring thickness */
+
+.disc-rings circle {
+  transition: stroke-width 0.25s ease;
+}
+
+/* Restore original thickness when activated */
+
+#start-button:hover .disc-rings circle:nth-child(1) {
+  stroke-width: 5;
+}
+
+#start-button:hover .disc-rings circle:nth-child(2) {
+  stroke-width: 3;
+}
+
+#start-button:hover .disc-rings circle:nth-child(3) {
+  stroke-width: 4;
+}
+
+#start-button:hover .disc-rings circle:nth-child(4) {
+  stroke-width: 7;
+}
