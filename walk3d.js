@@ -1,282 +1,468 @@
-/* =========================================================
-   3D WALK EXPERIENCE — NATIVE AUDIO, CLEAN VERSION
-   ========================================================= */
-
-let walkStarted = false;
-
-let scene, camera, renderer;
-let t = -0.2;
-
-const DURATION = 45;
-const FPS = 60;
-const SPEED_BASE = 1 / (DURATION * FPS);
-const totalLength = 1000;
 
 /* =========================================================
-   ONE SOUNDTRACK — NATIVE HTML AUDIO
+   INFINITY TUNNEL V2
+   Infinite geometry + experience controls
    ========================================================= */
 
-let soundtrack = new Audio("assets/maintrack.mp3");
-soundtrack.loop = true;
-soundtrack.volume = 1;
+const DEVELOPMENT_MODE = true;
+
+const SECTION_LENGTH = 100;
+const SECTION_COUNT = 15;
+const SPEED = 1000 / 45;
+
+let experienceRunning = false;
+let previousTime = null;
 
 /* =========================================================
-   TUNNEL COLORS
+   ORIGINAL TUNNEL COLORS
    ========================================================= */
+
 const sceneColors = [
-  0xff0000, 0xff6600, 0xffcc00, 0x66cc00,
-  0x00cc66, 0x0099cc, 0x0033cc,
-  0x6600cc, 0xcc00cc,
-  0xffffff
+  0xff0000,
+  0xff6600,
+  0xffcc00,
+  0x66cc00,
+  0x00cc66,
+  0x0099cc,
+  0x0033cc,
+  0x6600cc,
+  0xcc00cc
 ];
 
 /* =========================================================
-   SIMPLE GRADIENT SHADER
+   INTERFACE
    ========================================================= */
-const gradientShader = {
-  uniforms: {
-    u_opacity: { value: 0 },
-    u_colorA: { value: new THREE.Color("#ec4513") },
-    u_colorB: { value: new THREE.Color("#f7b81d") }
-  },
 
-  vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
+const titleScreen = document.getElementById("title-screen");
+const startButton = document.getElementById("start-button");
+const exitButton = document.getElementById("exit-button");
 
-  fragmentShader: `
-    uniform float u_opacity;
-    uniform vec3 u_colorA;
-    uniform vec3 u_colorB;
-    varying vec2 vUv;
-
-    void main() {
-      vec3 color = mix(u_colorA, u_colorB, vUv.y);
-      gl_FragColor = vec4(color, u_opacity);
-    }
-  `
-};
-
-let gradientPlane, gradientMaterial;
+document.body.classList.toggle(
+  "development-mode",
+  DEVELOPMENT_MODE
+);
 
 /* =========================================================
-   INIT
+   THREE.JS SETUP
    ========================================================= */
-init();
-animate();
 
-function init() {
+const scene = new THREE.Scene();
 
-  scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
 
-  camera = new THREE.PerspectiveCamera(
-    70,
-    window.innerWidth / window.innerHeight,
-    0.1,
-    2000
-  );
+const camera = new THREE.PerspectiveCamera(
+  70,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  2000
+);
 
-  renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  document.getElementById("walk3d-container").appendChild(renderer.domElement);
+camera.position.set(0, 0, 0);
+camera.lookAt(0, 0, -1);
 
-  buildTunnel();
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
 
-  /* GRADIENT PLANE */
-  const planeGeo = new THREE.PlaneGeometry(4000, 2000);
+renderer.setSize(
+  window.innerWidth,
+  window.innerHeight
+);
 
-  gradientMaterial = new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.clone(gradientShader.uniforms),
-    vertexShader: gradientShader.vertexShader,
-    fragmentShader: gradientShader.fragmentShader,
-    transparent: true
+document
+  .getElementById("walk3d-container")
+  .appendChild(renderer.domElement);
+
+/* =========================================================
+   SOUNDTRACK
+   ========================================================= */
+
+const soundtrack = new Audio("assets/maintrack.mp3");
+
+soundtrack.loop = true;
+soundtrack.volume = 1;
+
+function startAudio() {
+
+  if (!experienceRunning || !soundtrack.paused) {
+    return;
+  }
+
+  soundtrack.play().catch(() => {
+    // Browser requires user interaction.
   });
+}
 
-  gradientPlane = new THREE.Mesh(planeGeo, gradientMaterial);
-  gradientPlane.position.set(0, 0, -(totalLength + 200));
-  scene.add(gradientPlane);
+function stopAudio() {
 
-  /* EXIT BUTTON */
-  document.getElementById("exit-walk-btn").addEventListener("click", () => {
-    window.location.href = "index.html";
-  });
-
-  /* START BUTTON */
-  document.getElementById("start-circle").addEventListener("click", () => {
-
-    soundtrack.currentTime = 0;
-    soundtrack.play()
-      .catch(err => console.log("Audio play blocked until gesture:", err));
-
-    walkStarted = true;
-
-    const overlay = document.getElementById("start-overlay");
-    overlay.classList.add("start-hidden");
-    overlay.style.pointerEvents = "none";
-  });
-
-  window.addEventListener("resize", onWindowResize);
+  soundtrack.pause();
+  soundtrack.currentTime = 0;
 }
 
 /* =========================================================
-   ANIMATION LOOP
+   TUNNEL GEOMETRY BUILDER
    ========================================================= */
-function animate() {
+
+function buildSection(type) {
+
+  const vertices = [];
+
+  function addLine(x1, y1, x2, y2, z) {
+
+    vertices.push(
+      x1, y1, z,
+      x2, y2, z
+    );
+  }
+
+  function addSquare(size, z, angle = 0) {
+
+    const corners = [
+      [-size, size],
+      [size, size],
+      [size, -size],
+      [-size, -size]
+    ].map(([x, y]) => [
+      x * Math.cos(angle) - y * Math.sin(angle),
+      x * Math.sin(angle) + y * Math.cos(angle)
+    ]);
+
+    for (let i = 0; i < 4; i++) {
+
+      const a = corners[i];
+      const b = corners[(i + 1) % 4];
+
+      addLine(
+        a[0], a[1],
+        b[0], b[1],
+        z
+      );
+    }
+  }
+
+  /* HARD SHAPES */
+
+  if (type < 4) {
+
+    for (
+      let z = 0;
+      z > -SECTION_LENGTH;
+      z -= 20
+    ) {
+
+      addSquare(20, z);
+      addSquare(20, z, Math.PI / 4);
+    }
+  }
+
+  /* COMPLEX SHAPES */
+
+  else if (type < 7) {
+
+    for (
+      let z = 0;
+      z > -SECTION_LENGTH;
+      z -= 25
+    ) {
+
+      addSquare(25, z);
+      addSquare(12.5, z);
+
+      addLine(-25, -25, 25, 25, z);
+      addLine(-25, 25, 25, -25, z);
+    }
+  }
+
+  /* SOFT SHAPES */
+
+  else {
+
+    for (
+      let z = 0;
+      z > -SECTION_LENGTH;
+      z -= 30
+    ) {
+
+      for (let i = 0; i < 64; i++) {
+
+        const a1 = i / 64 * Math.PI * 2;
+        const a2 = (i + 1) / 64 * Math.PI * 2;
+
+        addLine(
+          Math.cos(a1) * 20,
+          Math.sin(a1) * 20,
+          Math.cos(a2) * 20,
+          Math.sin(a2) * 20,
+          z
+        );
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(vertices, 3)
+  );
+
+  const material = new THREE.LineBasicMaterial({
+    color: sceneColors[type]
+  });
+
+  return { geometry, material };
+}
+
+/* =========================================================
+   REUSABLE GEOMETRY TEMPLATES
+   ========================================================= */
+
+const templates = sceneColors.map(
+  (_, index) => buildSection(index)
+);
+
+const sections = [];
+
+let nextType = 0;
+
+function advanceType() {
+
+  const type = nextType;
+
+  nextType = (nextType + 1) % templates.length;
+
+  return type;
+}
+
+/* =========================================================
+   INITIAL TUNNEL
+   ========================================================= */
+
+for (let i = 0; i < SECTION_COUNT; i++) {
+
+  const template = templates[advanceType()];
+
+  const section = new THREE.LineSegments(
+    template.geometry,
+    template.material
+  );
+
+  section.position.z = -200 - i * SECTION_LENGTH;
+
+  scene.add(section);
+
+  sections.push(section);
+}
+
+/* =========================================================
+   RESET TUNNEL
+   ========================================================= */
+
+function resetTunnel() {
+
+  nextType = 0;
+
+  for (let i = 0; i < sections.length; i++) {
+
+    const section = sections[i];
+    const template = templates[advanceType()];
+
+    section.geometry = template.geometry;
+    section.material = template.material;
+
+    section.position.set(
+      0,
+      0,
+      -200 - i * SECTION_LENGTH
+    );
+  }
+
+  previousTime = null;
+}
+
+/* =========================================================
+   EXPERIENCE CONTROL SYSTEM
+   ========================================================= */
+
+function showTitleScreen() {
+
+  experienceRunning = false;
+
+  stopAudio();
+  resetTunnel();
+
+  titleScreen.hidden = false;
+  exitButton.hidden = true;
+
+  if (!DEVELOPMENT_MODE) {
+    startButton.focus();
+  }
+}
+
+function startExperience() {
+
+  if (experienceRunning) {
+    return;
+  }
+
+  resetTunnel();
+
+  experienceRunning = true;
+
+  titleScreen.hidden = true;
+  exitButton.hidden = false;
+
+  startAudio();
+}
+
+function exitExperience() {
+
+  showTitleScreen();
+}
+
+/* =========================================================
+   BUTTON AND KEYBOARD CONTROLS
+   ========================================================= */
+
+startButton.addEventListener(
+  "click",
+  startExperience
+);
+
+exitButton.addEventListener(
+  "click",
+  exitExperience
+);
+
+// Temporary development entry control.
+
+titleScreen.addEventListener("click", () => {
+
+  if (DEVELOPMENT_MODE) {
+    startExperience();
+  }
+});
+
+// Audio fallback when autoplay is blocked.
+
+window.addEventListener("pointerdown", (event) => {
+
+  if (
+    experienceRunning &&
+    event.target !== exitButton
+  ) {
+    startAudio();
+  }
+});
+
+window.addEventListener("keydown", (event) => {
+
+  if (event.key === "Escape") {
+
+    if (experienceRunning) {
+      exitExperience();
+    }
+
+    return;
+  }
+
+  if (
+    DEVELOPMENT_MODE &&
+    !experienceRunning &&
+    event.key === "Enter"
+  ) {
+
+    startExperience();
+
+    return;
+  }
+
+  if (experienceRunning) {
+    startAudio();
+  }
+});
+
+/* =========================================================
+   INFINITE ANIMATION LOOP
+   ========================================================= */
+
+function animate(now) {
+
   requestAnimationFrame(animate);
 
-  if (walkStarted) {
+  // Stop movement and rendering on the title screen.
 
-    t += SPEED_BASE;
-    if (t > 1) t = 1;
+  if (!experienceRunning) {
 
-    const camZ = -t * totalLength;
-    camera.position.z = camZ;
-    camera.lookAt(0, 0, camZ - 1);
+    previousTime = null;
 
-    /* GRADIENT FADE (visual only) */
-    if (t > 0.93) {
-      let fade = (t - 0.93) / 0.07;
-      fade = Math.min(Math.max(fade, 0), 1);
+    return;
+  }
 
-      gradientMaterial.uniforms.u_opacity.value = fade;
-    }
+  // Frame-rate-independent movement.
 
-    /* SOUNDTRACK FADE AFTER GRADIENT */
-    if (t > 1.0) {
-      let afade = (t - 1.0) / 0.10;
-      afade = Math.min(Math.max(afade, 0), 1);
+  const dt = previousTime === null
+    ? 0
+    : Math.min((now - previousTime) / 1000, 0.1);
 
-      soundtrack.volume = Math.max(1 - afade, 0);
-    }
+  previousTime = now;
 
-    /* SHOW END TEXT + BUTTON */
-    if (t >= 1.0) {
-      const endOverlay = document.getElementById("end-overlay");
-      endOverlay.style.opacity = 1;
-      endOverlay.style.pointerEvents = "auto";
-    }
+  // Move the tunnel toward the viewer.
+
+  for (const section of sections) {
+
+    section.position.z += SPEED * dt;
+  }
+
+  // Recycle sections behind the viewer.
+
+  while (sections[0].position.z >= SECTION_LENGTH) {
+
+    const section = sections.shift();
+
+    const template = templates[advanceType()];
+
+    section.geometry = template.geometry;
+    section.material = template.material;
+
+    section.position.z =
+      sections[sections.length - 1].position.z
+      - SECTION_LENGTH;
+
+    sections.push(section);
   }
 
   renderer.render(scene, camera);
 }
 
-
-
 /* =========================================================
-   TUNNEL BUILDER
+   RESPONSIVE FULLSCREEN
    ========================================================= */
-function buildTunnel() {
-  const sectionLength = totalLength / 10;
 
-  for (let i = 0; i < 10; i++) {
-    const zStart = -i * sectionLength;
-    const zEnd = -(i + 1) * sectionLength;
+window.addEventListener("resize", () => {
 
-    if (i < 4) buildHardShapes(zStart, zEnd, i);
-    else if (i < 7) buildComplexShapes(zStart, zEnd, i);
-    else if (i < 9) buildSoftShapes(zStart, zEnd, i);
-  }
-}
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
 
-/* =========================================================
-   HARD SHAPES
-   ========================================================= */
-function buildHardShapes(zStart, zEnd, sceneIndex) {
-  const mat = new THREE.LineBasicMaterial({ color: sceneColors[sceneIndex] });
-
-  for (let z = zStart; z > zEnd; z -= 20) {
-    const size = 20;
-
-    const verts = new Float32Array([
-      -size, size, z,  size, size, z,
-       size, size, z,  size,-size, z,
-       size,-size, z, -size,-size, z,
-      -size,-size, z, -size, size, z
-    ]);
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
-
-    scene.add(new THREE.LineSegments(geo, mat));
-
-    const diamond = new THREE.LineSegments(geo.clone(), mat);
-    diamond.rotation.z = Math.PI / 4;
-    scene.add(diamond);
-  }
-}
-
-/* =========================================================
-   COMPLEX SHAPES
-   ========================================================= */
-function buildComplexShapes(zStart, zEnd, sceneIndex) {
-  const mat = new THREE.LineBasicMaterial({ color: sceneColors[sceneIndex] });
-
-  for (let z = zStart; z > zEnd; z -= 25) {
-    const size = 25;
-    const inner = size * 0.5;
-    const verts = [];
-
-    verts.push(
-      -size,size,z, size,size,z,
-      size,size,z, size,-size,z,
-      size,-size,z, -size,-size,z,
-      -size,-size,z, -size,size,z
-    );
-
-    verts.push(
-      -inner,inner,z, inner,inner,z,
-      inner,inner,z, inner,-inner,z,
-      inner,-inner,z, -inner,-inner,z,
-      -inner,-inner,z, -inner,inner,z
-    );
-
-    verts.push(
-      -size,-size,z, size,size,z,
-      -size,size,z, size,-size,z
-    );
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(verts), 3));
-    scene.add(new THREE.LineSegments(geo, mat));
-  }
-}
-
-/* =========================================================
-   SOFT SHAPES
-   ========================================================= */
-function buildSoftShapes(zStart, zEnd, sceneIndex) {
-  const mat = new THREE.LineBasicMaterial({ color: sceneColors[sceneIndex] });
-
-  for (let z = zStart; z > zEnd; z -= 30) {
-    const radius = 20;
-    const seg = 64;
-    const verts = [];
-
-    for (let i = 0; i < seg; i++) {
-      const a1 = (i / seg) * Math.PI * 2;
-      const a2 = ((i + 1) / seg) * Math.PI * 2;
-
-      verts.push(
-        Math.cos(a1) * radius, Math.sin(a1) * radius, z,
-        Math.cos(a2) * radius, Math.sin(a2) * radius, z
-      );
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(verts), 3));
-    scene.add(new THREE.LineSegments(geo, mat));
-  }
-}
-
-/* =========================================================
-   RESIZE HANDLER
-   ========================================================= */
-function onWindowResize() {
-  camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+});
+
+/* =========================================================
+   LAUNCH
+   ========================================================= */
+
+if (DEVELOPMENT_MODE) {
+
+  startExperience();
+
+} else {
+
+  showTitleScreen();
 }
+
+requestAnimationFrame(animate);
